@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skaner</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+body{
+margin:0;min-height:100vh;
+background:linear-gradient(135deg,#020617,#1e293b);
+display:flex;align-items:center;justify-content:center;
+font-family:Inter,sans-serif;color:#e5e7eb;
+}
+.app{
+width:92%;max-width:420px;
+background:#020617;border-radius:22px;
+padding:20px;box-shadow:0 25px 60px rgba(0,0,0,.7);
+position:relative;overflow:hidden;
+}
+h1{text-align:center;font-size:20px;cursor:pointer;}
+.small{font-size:11px;color:#94a3b8;text-align:center;}
+video,canvas{width:100%;border-radius:14px;background:#000;}
+.controls{display:flex;gap:10px;margin-top:12px;}
+button{
+flex:1;padding:12px;border:none;border-radius:999px;
+background:#22c55e;color:#052e16;font-weight:600;
+}
+.secondary{background:#334155;color:#e5e7eb;}
+.loading{display:none;margin:12px 0;font-size:13px;}
+.progress{height:8px;background:#1e293b;border-radius:999px;overflow:hidden;margin-top:6px;}
+.progress span{display:block;height:100%;width:0;background:#38bdf8;}
+.result{display:none;margin-top:10px;}
+.item{margin-bottom:10px;}
+.bar{height:8px;background:#1e293b;border-radius:999px;overflow:hidden;}
+.bar span{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#22c55e);}
+.comment{margin-top:14px;font-weight:600;text-align:center;color:#fca5a5;}
+.share{margin-top:10px;background:#0f172a;color:#e5e7eb;}
+.badge{
+margin-top:8px;font-size:12px;text-align:center;color:#a5b4fc;
+}
+.hidden{display:none;}
+</style>
+</head>
+<body>
+
+<div class="app">
+<h1 id="title">Skaner</h1>
+
+<div class="small" id="model"></div>
+<div class="small" id="last"></div>
+
+<video id="video" autoplay playsinline></video>
+<canvas id="canvas" class="hidden"></canvas>
+
+<div class="controls">
+<button id="photoBtn">Zrób zdjęcie</button>
+<button class="secondary" id="scanBtn">Skanuj</button>
+</div>
+
+<div class="loading" id="loading">
+<div id="step">Analiza…</div>
+<div class="progress"><span id="prog"></span></div>
+</div>
+
+<div class="result" id="result"></div>
+<div class="badge" id="accuracy"></div>
+<div class="comment" id="comment"></div>
+
+<button class="share" id="shareBtn">Udostępnij wynik</button>
+</div>
+
+<script>
+const video=document.getElementById("video");
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+const loading=document.getElementById("loading");
+const result=document.getElementById("result");
+const comment=document.getElementById("comment");
+const prog=document.getElementById("prog");
+const step=document.getElementById("step");
+const accuracy=document.getElementById("accuracy");
+const model=document.getElementById("model");
+const last=document.getElementById("last");
+let hasPhoto=false,blocked=false;
+
+model.innerText="Model: VibeNet X • Dataset: 1.3M";
+
+const saved=localStorage.getItem("lastScan");
+if(saved) last.innerText="Ostatni skan: "+saved;
+
+navigator.mediaDevices.getUserMedia({video:true})
+.then(s=>video.srcObject=s);
+
+document.getElementById("photoBtn").onclick=()=>{
+canvas.width=video.videoWidth;
+canvas.height=video.videoHeight;
+ctx.drawImage(video,0,0);
+canvas.classList.remove("hidden");
+video.classList.add("hidden");
+hasPhoto=true;
+};
+
+const categories=["Gej vibe","NPC","Sigma","Nonszalancki","Piesek","Schalant","Anime boy","Alpha"];
+
+const roasts={
+"Gej vibe":[
+"Radar tęczy się przegrzał.",
+"Algorytm nie miał wątpliwości ani sekundy.",
+"To już nawet nie vibe, to sygnał."
+],
+"NPC":[
+"Dialogi powtarzalne, brak świadomości.",
+"Postać losowa z tła.",
+"Kliknij X, żeby wyjść z rozmowy."
+],
+"Sigma":[
+"Milczy, ale wszyscy wiedzą.",
+"Sam przeciwko systemowi.",
+"Sigma nie pyta o zgodę."
+],
+"Nonszalancki":[
+"Zero wysiłku, maks efekt.",
+"Jakby mu się nie chciało — ale wyszło.",
+"Totalny brak stresu."
+],
+"Piesek":[
+"Energia: aport.",
+"Lojalność 100%, myślenie 0%.",
+"Ktoś tu chce smaczka."
+],
+"Schalant":[
+"Styl przeszedł limit systemu.",
+"Za elegancko jak na ten serwer.",
+"Przypadkowo zbyt dobrze."
+],
+"Anime boy":[
+"Opening już leci.",
+"Główny bohater sezonu.",
+"Za dużo klatek na sekundę."
+],
+"Alpha":[
+"Hierarchia ustalona.",
+"To nie wybór — to dominacja.",
+"System podporządkowany."
+]
+};
+
+document.getElementById("scanBtn").onclick=()=>{
+if(blocked||!hasPhoto) return;
+blocked=true;
+setTimeout(()=>blocked=false,5000);
+
+result.innerHTML="";comment.innerText="";
+loading.style.display="block";
+prog.style.width="0%";
+
+const steps=[
+"Analiza twarzy",
+"Dopasowanie profilu",
+"Kalibracja energii"
+];
+
+let i=0;
+const interval=setInterval(()=>{
+step.innerText=steps[i];
+prog.style.width=((i+1)/steps.length*100)+"%";
+i++;
+if(i===steps.length){
+clearInterval(interval);
+setTimeout(showResult,500);
+}
+},800);
+};
+
+function showResult(){
+loading.style.display="none";
+result.style.display="block";
+
+let max={v:0,c:""};
+let summary=[];
+
+categories.forEach(c=>{
+const v=Math.floor(Math.random()*101);
+summary.push(`${c} ${v}%`);
+if(v>max.v){max={v,c};}
+result.innerHTML+=`
+<div class="item">
+${c} – ${v}%
+<div class="bar"><span style="width:${v}%"></span></div>
+</div>`;
+});
+
+accuracy.innerText="Dokładność modelu: "+(95+Math.random()*4).toFixed(2)+"%";
+comment.innerText=roasts[max.c][Math.floor(Math.random()*3)];
+localStorage.setItem("lastScan",max.c+" "+max.v+"%");
+}
+
+document.getElementById("shareBtn").onclick=()=>{
+if(navigator.share){
+navigator.share({
+title:"Skaner",
+text:comment.innerText+"\n"+accuracy.innerText
+});
+}
+};
+
+// fullscreen 3x click
+let c=0;
+title.onclick=()=>{
+c++;setTimeout(()=>c=0,500);
+if(c===3&&document.documentElement.requestFullscreen)
+document.documentElement.requestFullscreen();
+};
+</script>
+
+</body>
+</html>
